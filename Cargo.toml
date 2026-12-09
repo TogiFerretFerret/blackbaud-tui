@@ -1,5 +1,5 @@
 [workspace]
-members = ["bromine", "bromine-tui","lean-rs"]
+members = ["bromine", "bromine-tui", "cadmium-mcp", "lean-rs"]
 resolver = "3"
 
 [workspace.package]

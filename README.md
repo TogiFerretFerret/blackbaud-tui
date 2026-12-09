@@ -25,11 +25,54 @@ Try it without an account: `bromine-tui --demo`.
 |---|---|
 | `bromine` | the library: sign-in, session storage, and a typed API (classes, assignment center, details, status, personal tasks, feed, topics, announcements, files, grades) |
 | `bromine-tui` | the TUI (the `bromine-tui` binary) |
+| `cadmium-mcp` | the local Blackbaud MCP server |
+| `lean-rs` | the Serde codec used for MCP tool output |
 
 ```sh
 cargo run -p bromine-tui            # your real account (signs in through the browser when needed)
 cargo run -p bromine-tui -- --demo  # a fake in-memory LMS: no network, no sign-in
 ```
+
+## Blackbaud MCP
+
+Install the server and sign in with your school username, the part of your
+email before the `@`. The browser flow uses the same
+[`capture.user.js`](capture.user.js) userscript as the TUI.
+
+```sh
+cargo install --path cadmium-mcp
+cadmium-mcp login YOUR_SCHOOL_USERNAME
+```
+
+Configure your MCP client to launch
+`cadmium-mcp` as a local stdio server. For example, a client using an
+`mcpServers` configuration can use:
+
+```json
+{
+  "mcpServers": {
+    "blackbaud": {
+      "command": "cadmium-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+Use the absolute binary path if the client cannot find it. Cadmium shares
+the saved Hunter Schools session with the TUI. It renews an expired session
+on demand and retries read calls once. If the session fully lapses, use the
+MCP `sign_in` tool to open your local browser or run `cadmium-mcp login`
+again. The running server picks up the saved session on the next call.
+
+The server exposes classes, assignments and their details, activity, topics,
+announcements, rosters, file listings, and grades through Bromine. Add
+`"--allow-writes"` to `args` to enable assignment status changes and personal
+task creation, editing, and deletion.
+
+Successful calls return one raw [LEAN](https://github.com/fiialkod/lean-format)
+text block in the MCP result. Assignment listings use tabular rows with shared
+column headers. The stdio transport uses MCP's standard JSON-RPC framing.
 
 ## The TUI
 

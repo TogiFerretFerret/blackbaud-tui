@@ -161,7 +161,7 @@ fn is_tabular_array(arr: &[Node]) -> bool {
         return false;
     }
     let first_obj = match &arr[0] {
-        Node::Object(o) => o,
+        Node::Object(o) if !o.is_empty() => o,
         _ => return false,
     };
     let mut first_keys: Vec<&str> = first_obj.keys().map(|k| k.as_str()).collect();
@@ -214,7 +214,7 @@ fn emit_property(path: &str, val: &Node, out: &mut String, indent: usize) -> Res
         push_indent(out, indent);
         out.push_str(path);
         out.push(':');
-        return val.write_primitive(out, false);
+        return val.write_primitive(out, matches!(val, Node::Str(s) if s == "{}"));
     }
 
     if let Node::Array(arr) = val {
@@ -401,7 +401,8 @@ fn emit_list_item(item: &Node, out: &mut String, indent: usize) -> Result<()> {
     out.push_str("- ");
 
     if item.is_scalar() {
-        return item.write_primitive(out, false);
+        // A bare list item can be interpreted as an object or an array header.
+        return item.write_primitive(out, matches!(item, Node::Str(s) if s == "{}" || s.contains(':')));
     }
 
     if let Node::Array(arr) = item {
@@ -432,7 +433,7 @@ fn emit_list_item(item: &Node, out: &mut String, indent: usize) -> Result<()> {
         if first_val.is_scalar() {
             out.push_str(first_key);
             out.push(':');
-            first_val.write_primitive(out, false)?;
+            first_val.write_primitive(out, matches!(first_val, Node::Str(s) if s == "{}"))?;
         } else if let Node::Array(arr) = first_val {
             let mut sub_buf = String::new();
             emit_array_value(first_key, arr, &mut sub_buf, 0)?;

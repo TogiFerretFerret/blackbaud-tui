@@ -404,12 +404,12 @@ impl<'de> Parser<'de> {
         if let Some((key, cnt, rest)) = parse_array_header(after_dash, false) {
             if !key.is_empty() {
                 if let Some((fields, semi_tab)) = parse_tabular_fields(rest) {
-                    if self.has_indented_data_row(cnt, line_ind + 2) {
+                    if self.has_indented_data_row(cnt, line_ind + 4) {
                         self.i += 1;
                         let rows = self.parse_tabular_rows(
                             cnt,
                             &fields,
-                            line_ind + 2,
+                            line_ind + 4,
                             content,
                             semi_tab,
                         )?;
@@ -449,7 +449,7 @@ impl<'de> Parser<'de> {
                     self.i += 1;
                 } else if cnt > 0 && rest.trim().is_empty() {
                     self.i += 1;
-                    let items = self.parse_list_items(line_ind, cnt)?;
+                    let items = self.parse_list_items(line_ind + 2, cnt)?;
                     set_key_or_throw(
                         &mut obj,
                         Cow::Borrowed(key),

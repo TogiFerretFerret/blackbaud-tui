@@ -99,7 +99,7 @@ pub fn needs_quoting(value: &str) -> bool {
     if bytes.len() == 1 && matches!(bytes[0], b'T' | b'F' | b'_') {
         return true;
     }
-    if bytes[0].is_ascii_whitespace() || bytes[bytes.len() - 1].is_ascii_whitespace() {
+    if value.trim() != value {
         return true;
     }
     if bytes

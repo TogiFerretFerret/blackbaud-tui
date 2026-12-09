@@ -105,11 +105,39 @@ impl SessionStore {
     }
 
     pub fn interactive_login_on(&self, ep: &Endpoints, port: u16, open_url: impl FnOnce(&str), timeout: Duration) -> Result<SavedSession> {
+        self.try_interactive_login_on(
+            ep,
+            port,
+            |url| {
+                open_url(url);
+                Ok(())
+            },
+            timeout,
+        )
+    }
+
+    /// Like `interactive_login`, but release the listener immediately if opening the browser fails.
+    pub fn try_interactive_login(
+        &self,
+        ep: &Endpoints,
+        open_url: impl FnOnce(&str) -> Result<()>,
+        timeout: Duration,
+    ) -> Result<SavedSession> {
+        self.try_interactive_login_on(ep, capture::PORT, open_url, timeout)
+    }
+
+    fn try_interactive_login_on(
+        &self,
+        ep: &Endpoints,
+        port: u16,
+        open_url: impl FnOnce(&str) -> Result<()>,
+        timeout: Duration,
+    ) -> Result<SavedSession> {
         let username =
             self.username().ok_or_else(|| Error::Invalid("no username: set BB_USERNAME or use SessionStore::with_username".into()))?;
         let listener = CaptureListener::bind(port)?;
         let (attempt, url) = LoginAttempt::start(ep, &username)?;
-        open_url(&url);
+        open_url(&url)?;
         let callback = listener.wait(timeout)?;
         let credentials = attempt.finish(&callback)?;
         let (tt, credentials) = auth::mint_tt(ep, &credentials)?;
